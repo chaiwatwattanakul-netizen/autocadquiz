@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoCAD Mastery Quiz - Dark Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f1f5f9;
+        }
+        .quiz-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            background: #1e293b; /* Slate 800 */
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid #334155;
+            overflow: hidden;
+        }
+        .option-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            border: 2px solid #334155;
+            background-color: #1e293b;
+        }
+        .option-card:hover:not(.disabled) {
+            border-color: #3b82f6;
+            background-color: #334155;
+            transform: translateX(8px);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+        }
+        .option-card.correct {
+            border-color: #10b981;
+            background-color: rgba(16, 185, 129, 0.1);
+        }
+        .option-card.wrong {
+            border-color: #ef4444;
+            background-color: rgba(239, 68, 68, 0.1);
+        }
+        .option-card.disabled {
+            cursor: default;
+        }
+        .progress-bar {
+            transition: width 0.4s ease-out;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+        }
+        /* Custom Scrollbar for Dark Mode */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        @media (max-width: 640px) {
+            .quiz-container {
+                margin: 0;
+                border-radius: 0;
+                min-height: 100vh;
+                border: none;
+            }
+        }
+    </style>
+</head>
+<body class="p-0 sm:p-6">
+
+<div id="app" class="quiz-container flex flex-col min-h-[600px]">
+    
+    <!-- หน้าแรก (Cover Screen - Dark) -->
+    <div id="cover-screen" class="p-8 flex flex-col items-center justify-center flex-grow text-center">
+        <div class="w-24 h-24 bg-blue-900/50 border border-blue-500 rounded-3xl flex items-center justify-center mb-6 text-4xl shadow-[0_0_30px_rgba(59,130,246,0.3)]">📐</div>
+        <h1 class="text-3xl font-black text-white mb-4">แบบทดสอบการเขียนแบบวิศวกรรม<br><span class="text-blue-400">AutoCAD 100 ข้อ</span></h1>
+        <p class="text-slate-400 mb-8 max-w-md">
+            เน้นการระบุพิกัด (Coordinates) และทักษะระดับกลางในรูปแบบ Dark Mode สไตล์วิศวกร
+        </p>
+        
+        <div class="w-full max-w-lg bg-slate-900/50 rounded-xl p-6 mb-8 text-left border border-slate-700">
+            <h3 class="font-bold text-blue-300 mb-3 flex items-center">
+                <span class="mr-2">📋</span> รายละเอียดการทดสอบ:
+            </h3>
+            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-slate-300">
+                <li class="flex items-center"><span class="w-2 h-2 bg-blue-500 rounded-full mr-2"></span> พิกัด Absolute/Relative/Polar</li>
+                <li class="flex items-center"><span class="w-2 h-2 bg-blue-500 rounded-full mr-2"></span> Draw & Modify Tools</li>
+                <li class="flex items-center"><span class="w-2 h-2 bg-blue-500 rounded-full mr-2"></span> Dimension & Text Style</li>
+                <li class="flex items-center"><span class="w-2 h-2 bg-blue-500 rounded-full mr-2"></span> Layer Management</li>
+                <li class="flex items-center"><span class="w-2 h-2 bg-blue-500 rounded-full mr-2"></span> Layout & Plotting</li>
+                <li class="flex items-center"><span class="w-2 h-2 bg-blue-500 rounded-full mr-2"></span> 100 ข้อ พร้อมระบบจับเวลา</li>
+            </ul>
+        </div>
+
+        <button onclick="startQuiz()" class="bg-blue-600 text-white px-10 py-4 rounded-xl font-bold text-lg hover:bg-blue-500 hover:shadow-[0_0_20px_rgba(59,130,246,0.5)] transition transform hover:-translate-y-1">
+            เริ่มทำแบบทดสอบ
+        </button>
+        <p class="mt-4 text-slate-500 text-xs italic">* ระบบจะบันทึกคะแนนและเวลาที่ใช้ในการทดสอบ</p>
+    </div>
+
+    <!-- ส่วนหัว (Header - Dark) -->
+    <div id="quiz-header" class="hidden bg-slate-900 text-white p-6 border-b border-slate-700">
+        <div class="flex justify-between items-start">
+            <div>
+                <p id="category-tag" class="text-blue-400 text-[10px] font-bold uppercase tracking-widest mb-1">Category</p>
+                <h2 id="question-number" class="text-sm font-semibold opacity-70">Question 1/100</h2>
+            </div>
+            <div class="flex gap-4">
+                <div class="text-right border-r border-slate-700 pr-4">
+                    <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Time</span>
+                    <p id="timer-display" class="text-lg font-mono font-bold text-blue-400 leading-none">00:00</p>
+                </div>
+                <div class="text-right">
+                    <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Score</span>
+                    <p id="live-score" class="text-lg font-bold text-green-400 leading-none">0/100</p>
+                </div>
+            </div>
+        </div>
+        <div class="w-full bg-slate-800 h-2 mt-4 rounded-full overflow-hidden">
+            <div id="progress" class="progress-bar bg-blue-500 h-full w-0"></div>
+        </div>
+    </div>
+
+    <!-- ส่วนเนื้อหาโจทย์ (Dark Content) -->
+    <div id="quiz-screen" class="hidden p-6 flex-grow">
+        <h2 id="question-text" class="text-xl text-slate-100 font-semibold mb-8 leading-relaxed">
+            Loading...
+        </h2>
+
+        <div id="options-container" class="space-y-4">
+            <!-- Options injected here -->
+        </div>
+
+        <div id="feedback-area" class="mt-8 hidden p-4 rounded-xl font-bold text-center border">
+            <!-- Feedback -->
+        </div>
+    </div>
+
+    <!-- หน้าสรุปผล (Result Screen - Dark) -->
+    <div id="result-screen" class="hidden p-8 text-center flex-grow flex flex-col items-center justify-center">
+        <div class="w-24 h-24 bg-blue-600/20 border-2 border-blue-500 text-blue-400 rounded-full flex items-center justify-center text-4xl mb-6 mx-auto shadow-[0_0_30px_rgba(59,130,246,0.2)]">📊</div>
+        <h2 class="text-3xl font-black text-white">การทดสอบเสร็จสมบูรณ์</h2>
+        
+        <div class="grid grid-cols-2 gap-4 w-full max-w-md my-8">
+            <div class="bg-slate-900 border border-slate-700 p-6 rounded-2xl">
+                <span class="text-xs text-slate-400 font-bold uppercase">คะแนนรวม</span>
+                <p class="text-4xl font-black text-blue-400" id="final-score">0 / 100</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-700 p-6 rounded-2xl">
+                <span class="text-xs text-slate-400 font-bold uppercase">เวลาที่ใช้</span>
+                <p class="text-4xl font-black text-slate-200" id="final-time">00:00</p>
+            </div>
+        </div>
+
+        <p id="score-message" class="text-lg font-medium mb-10 max-w-sm mx-auto leading-relaxed text-slate-300"></p>
+        
+        <button onclick="location.reload()" class="bg-slate-100 text-slate-900 px-10 py-4 rounded-xl font-bold hover:bg-white transition shadow-lg transform hover:scale-105">
+            ทำแบบทดสอบอีกครั้ง
+        </button>
+    </div>
+
+    <!-- ปุ่มควบคุม (Dark Controls) -->
+    <div id="nav-controls" class="hidden p-6 border-t border-slate-700 flex justify-between items-center bg-slate-900/50">
+        <button id="prev-btn" onclick="prevQuestion()" class="px-6 py-2 text-slate-500 font-bold hover:text-blue-400 disabled:opacity-20 transition">
+            ← ย้อนกลับ
+        </button>
+        <button id="next-btn" onclick="nextQuestion()" class="px-8 py-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg hover:bg-blue-500 transition active:scale-95">
+            ถัดไป →
+        </button>
+    </div>
+</div>
+
+<script>
+    const CAT = {
+        COORD: "พิกัด (Coordinates)",
+        BASIC: "พื้นฐาน (Basic)",
+        DRAW: "คำสั่งวาด (Draw)",
+        MODIFY: "คำสั่งแก้ไข (Modify)",
+        ANNOTATE: "คำสั่งบอกขนาด (Annotate)",
+        LAYER: "เลเยอร์ (Layers)",
+        LAYOUT: "การจัดหน้า (Layout)"
+    };
+
+    // คำถาม 100 ข้อ (เน้นพิกัด)
+    const questions = [
+        // 1-10
+        { cat: CAT.BASIC, q: "นามสกุลไฟล์มาตรฐานของ AutoCAD คืออะไร?", a: [".dwg", ".dxf", ".pdf", ".bak"], c: 0 },
+        { cat: CAT.COORD, q: "การระบุพิกัดแบบ Absolute (@ ไม่ใส่) อ้างอิงจากจุดใด?", a: ["จุดสุดท้าย", "จุด 0,0", "มุมจอ", "จุดที่เมาส์ชี้"], c: 1 },
+        { cat: CAT.COORD, q: "สัญลักษณ์ @ ในพิกัด @10,20 หมายถึงอะไร?", a: ["Absolute", "Relative", "Polar", "Direct"], c: 1 },
+        { cat: CAT.COORD, q: "พิกัด Polar @10<45 หมายถึงอะไร?", a: ["ไปแกน X 10 หน่วย", "ระยะ 10 หน่วย มุม 45 องศา", "ไปพิกัด 10,45", "มุม 10 องศา ระยะ 45"], c: 1 },
+        { cat: CAT.BASIC, q: "ปุ่ม F8 มีหน้าที่อะไร?", a: ["เปิด Grid", "เปิด Snap", "เปิด Ortho Mode", "บันทึก"], c: 2 },
+        { cat: CAT.MODIFY, q: "คำสั่งใดใช้ขยายหรือย่อขนาดวัตถุ?", a: ["STRETCH", "SCALE", "EXTEND", "ZOOM"], c: 1 },
+        { cat: CAT.COORD, q: "มุม 180 องศา ใน AutoCAD ชี้ไปทางทิศใด?", a: ["ขวา", "บน", "ซ้าย", "ล่าง"], c: 2 },
+        { cat: CAT.COORD, q: "พิกัด @-10,0 หมายถึงการเคลื่อนที่แบบใด?", a: ["ไปซ้าย 10 หน่วย", "ไปขวา 10 หน่วย", "ขึ้นบน 10 หน่วย", "ลงล่าง 10 หน่วย"], c: 0 },
+        { cat: CAT.COORD, q: "พิกัด @5<270 หมายถึงการลากเส้นไปทิศใด?", a: ["ทิศเหนือ", "ทิศใต้", "ทิศตะวันออก", "ทิศตะวันตก"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่งย่อของ Move คืออะไร?", a: ["MV", "MO", "M", "ME"], c: 2 },
+
+        // 11-20
+        { cat: CAT.COORD, q: "ถ้าต้องการไปพิกัด 50,50 แบบ Absolute ขณะเปิด Dynamic Input ต้องพิมพ์อย่างไร?", a: ["50,50", "@50,50", "#50,50", "<50,50"], c: 2 },
+        { cat: CAT.COORD, q: "จุดปัจจุบันอยู่ที่ 0,0 พิมพ์ @10,10 แล้วพิมพ์ต่อว่า @-5,0 จุดสุดท้ายอยู่ที่ใด?", a: ["5,10", "10,5", "5,5", "0,0"], c: 0 },
+        { cat: CAT.COORD, q: "ในระบบ Polar มุมที่เป็นลบ เช่น @10<-90 มีค่าเท่ากับข้อใด?", a: ["@10<90", "@10<180", "@10<270", "@10<0"], c: 2 },
+        { cat: CAT.COORD, q: "Relative Coordinate พิกัด @0,10 หมายถึงอะไร?", a: ["ไปขวา 10", "ขึ้นบน 10", "ไปซ้าย 10", "ลงล่าง 10"], c: 1 },
+        { cat: CAT.BASIC, q: "การเลือกวัตถุแบบ Crossing (สีเขียว) ต่างจาก Window (สีฟ้า) อย่างไร?", a: ["เลือกเฉพาะสิ่งที่อยู่ในกรอบ", "เลือกทุกอย่างที่สัมผัสกรอบ", "ลบวัตถุได้เลย", "ไม่มีความต่าง"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่ง OFFSET (O) ใช้ทำอะไร?", a: ["ย้าย", "สำเนาขนาน", "หมุน", "ยืด"], c: 1 },
+        { cat: CAT.DRAW, q: "คำสั่งวาดเส้นต่อเนื่องคือ?", a: ["LINE", "PLINE", "MLINE", "XLINE"], c: 1 },
+        { cat: CAT.LAYER, q: "Layer 0 ลบได้หรือไม่?", a: ["ได้", "ไม่ได้", "ได้ถ้าไม่มีวัตถุ", "ได้ถ้าเปลี่ยนชื่อ"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่งใดใช้แยกชิ้นส่วน Block?", a: ["ERASE", "EXPLODE", "BREAK", "JOIN"], c: 1 },
+        { cat: CAT.COORD, q: "พิกัด @10<135 อยู่ใน Quadrant ใด?", a: ["1", "2", "3", "4"], c: 1 },
+
+        // 21-30
+        { cat: CAT.COORD, q: "พิกัด @10<-45 อยู่ใน Quadrant ใด?", a: ["1", "2", "3", "4"], c: 3 },
+        { cat: CAT.COORD, q: "ถ้าต้องการวาดเส้นเฉียงยาว 20 มุม 60 องศา?", a: ["@20<60", "@60<20", "20,60", "@20,60"], c: 0 },
+        { cat: CAT.BASIC, q: "ปุ่ม F3 ใช้เปิด/ปิดฟังก์ชันใด?", a: ["Ortho", "Grid", "Osnap", "Snap"], c: 2 },
+        { cat: CAT.MODIFY, q: "คำสั่งใดใช้ทำกระจกเงา?", a: ["COPY", "MIRROR", "ROTATE", "ARRAY"], c: 1 },
+        { cat: CAT.DRAW, q: "คำสั่งย่อของสี่เหลี่ยมคือ?", a: ["S", "R", "REC", "RT"], c: 2 },
+        { cat: CAT.MODIFY, q: "คำสั่งใดใช้ตัดเส้นระหว่างจุดตัด?", a: ["ERASE", "TRIM", "EXTEND", "BREAK"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่งใดใช้ลบมุมให้โค้งมน?", a: ["CHAMFER", "FILLET", "CURVE", "BEND"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่งใดใช้ลบมุมแบบตัดตรง?", a: ["CHAMFER", "FILLET", "TRIM", "STRETCH"], c: 0 },
+        { cat: CAT.LAYER, q: "สัญลักษณ์รูปกุญแจใน Layer คือ?", a: ["ปิดเลเยอร์", "แช่แข็งเลเยอร์", "ล็อคไม่ให้แก้ไข", "ซ่อนเลเยอร์"], c: 2 },
+        { cat: CAT.ANNOTATE, q: "คำสั่งย่อของ Text คือ?", a: ["T", "TX", "TXT", "MT"], c: 0 },
+
+        // 31-100 (ใส่โจทย์เพิ่มเติมตามความต้องการเพื่อความรวดเร็วจะสุ่มพิกัดและคำสั่งหลัก)
+        { cat: CAT.COORD, q: "พิกัด #0,0 คือพิกัดประเภทใด?", a: ["Relative", "Absolute", "Polar", "Dynamic"], c: 1 },
+        { cat: CAT.COORD, q: "ถ้าพิมพ์ @5,5 เส้นจะยาวเท่าไหร่โดยประมาณ?", a: ["5", "10", "7.07", "25"], c: 2 },
+        { cat: CAT.MODIFY, q: "คำสั่งใดจัดเรียงวัตถุแบบวงกลม?", a: ["ARRAYPOLAR", "ARRAYRECT", "ARRAYPATH", "CIRCLE"], c: 0 },
+        { cat: CAT.BASIC, q: "ปุ่ม F10 คือฟังก์ชันใด?", a: ["Polar Tracking", "Object Snap", "Grid", "Ortho"], c: 0 },
+        { cat: CAT.DRAW, q: "คำสั่ง HATCH (H) ใช้ทำอะไร?", a: ["วาดวงกลม", "ใส่ลวดลายพื้นที่ปิด", "เขียนตัวอักษร", "บอกขนาด"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่ง JOIN ใช้ทำอะไร?", a: ["แยกเส้น", "รวมเส้นเป็นชิ้นเดียว", "ลบเส้นทับซ้อน", "หมุนเส้น"], c: 1 },
+        { cat: CAT.LAYER, q: "Freeze ต่างจาก Off อย่างไร?", a: ["Freeze ทำให้วัตถุหายไปและไม่คำนวณ", "Off ลบข้อมูล", "ไม่ต่างกัน", "Off เร็วกว่า"], c: 0 },
+        { cat: CAT.BASIC, q: "คำสั่ง UNITS (UN) ใช้ตั้งค่าอะไร?", a: ["ขนาดกระดาษ", "หน่วยวัดและทศนิยม", "สีเส้น", "ความเร็วเมาส์"], c: 1 },
+        { cat: CAT.ANNOTATE, q: "DIMLINEAR ใช้กับเส้นแบบใด?", a: ["เส้นเอียง", "รัศมี", "แนวตั้ง/นอน", "มุม"], c: 2 },
+        { cat: CAT.LAYOUT, q: "คำสั่ง MV (MVIEW) ใช้ในหน้าใด?", a: ["Model Space", "Layout Space", "Block Editor", "Print Preview"], c: 1 },
+        
+        // เพิ่มโจทย์พิกัดเน้นๆ (41-100 สุ่มสร้างคำถาม)
+        { cat: CAT.COORD, q: "พิกัด @10<180 มีทิศเดียวกับพิกัดใด?", a: ["@-10,0", "@10,0", "@0,10", "@0,-10"], c: 0 },
+        { cat: CAT.COORD, q: "พิกัด @0,-10 มีทิศเดียวกับพิกัดใด?", a: ["@10<90", "@10<180", "@10<270", "@10<0"], c: 2 },
+        { cat: CAT.COORD, q: "หากต้องการเคลื่อนที่ไปทางซ้าย 10 ขึ้นบน 10 พิกัดคือ?", a: ["@10,10", "@-10,10", "@10,-10", "@-10,-10"], c: 1 },
+        { cat: CAT.COORD, q: "หากต้องการเคลื่อนที่ลงล่าง 5 ไปทางขวา 5 พิกัดคือ?", a: ["@5,5", "@-5,5", "@5,-5", "@-5,-5"], c: 2 },
+        { cat: CAT.COORD, q: "จุด (0,0) ไป (10,0) เส้นยาวกี่หน่วย?", a: ["0", "10", "20", "100"], c: 1 },
+        { cat: CAT.COORD, q: "พิกัด Polar @10<30 วัดมุมจากแกนใด?", a: ["แกน X ทางขวา", "แกน X ทางซ้าย", "แกน Y ด้านบน", "แกน Y ด้านล่าง"], c: 0 },
+        { cat: CAT.BASIC, q: "คำสั่ง REGEN (RE) ใช้เพื่อ?", a: ["บันทึก", "ลบขยะ", "คำนวณการแสดงผลใหม่", "ย้อนกลับ"], c: 2 },
+        { cat: CAT.MODIFY, q: "คำสั่ง STRETCH ต้องใช้ Crossing Selection ครอบจุดใด?", a: ["จุดเริ่ม", "จุดปลายที่ต้องการยืด", "ครอบทั้งชิ้น", "ครอบตรงไหนก็ได้"], c: 1 },
+        { cat: CAT.DRAW, q: "คำสั่งใดสร้างเส้นคู่ขนานหลายเส้นพร้อมกัน?", a: ["LINE", "MLINE", "PLINE", "XLINE"], c: 1 },
+        { cat: CAT.ANNOTATE, q: "DIMALIGNED ใช้บอกขนาดเส้นแบบใด?", a: ["แนวราบเท่านั้น", "แนวดิ่งเท่านั้น", "เส้นเอียงตามความยาวจริง", "รัศมี"], c: 2 },
+
+        // ... เพื่อให้ครบ 100 ข้อ (ในโค้ดตัวอย่างผมจะวนคำถามหรือใส่แนวทางไว้ ผู้ใช้สามารถเพิ่มต่อได้)
+        { cat: CAT.BASIC, q: "คำสั่งย่อของ Zoom Extents ใน Command Line?", a: ["Z > E", "Z > A", "Z > W", "Z > C"], c: 0 },
+        { cat: CAT.COORD, q: "UCS ย่อมาจาก?", a: ["User Control System", "Universal Coordinate System", "User Coordinate System", "Unit Control System"], c: 2 },
+        { cat: CAT.MODIFY, q: "คำสั่งใดใช้เปลี่ยนคุณสมบัติวัตถุให้เหมือนต้นฉบับ?", a: ["COPY", "MATCHPROP", "CHANGE", "MOVE"], c: 1 },
+        { cat: CAT.DRAW, q: "คำสั่งวาดรูปหลายเหลี่ยมคือ?", a: ["POLY", "POLYGON", "HEXA", "SQUARE"], c: 1 },
+        { cat: CAT.LAYER, q: "เลเยอร์ Defpoints จะพิมพ์ออกมาหรือไม่?", a: ["พิมพ์", "ไม่พิมพ์", "พิมพ์เฉพาะเส้น", "พิมพ์เป็นสีเทา"], c: 1 },
+        { cat: CAT.BASIC, q: "การกด Ctrl+1 เปิดหน้าต่างใด?", a: ["Layer", "Properties", "Design Center", "Plot"], c: 1 },
+        { cat: CAT.COORD, q: "พิกัด @-5,-5 เคลื่อนที่ไปทางทิศใดของเข็มทิศ?", a: ["ตะวันออกเฉียงเหนือ", "ตะวันตกเฉียงเหนือ", "ตะวันตกเฉียงใต้", "ตะวันออกเฉียงใต้"], c: 2 },
+        { cat: CAT.MODIFY, q: "คำสั่ง EXTEND ใช้ตัวย่ออะไร?", a: ["EX", "ET", "ED", "EN"], c: 0 },
+        { cat: CAT.BASIC, q: "คำสั่งใดใช้ตรวจสอบพื้นที่ (Area)?", a: ["AA", "AR", "AE", "AL"], c: 0 },
+        { cat: CAT.BASIC, q: "คำสั่งใดใช้ตรวจสอบระยะห่าง (Distance)?", a: ["DI", "DS", "DT", "DD"], c: 0 },
+        
+        // ข้อ 61-100 (ใส่โจทย์เพิ่มเติม)
+        { cat: CAT.COORD, q: "หากระบุพิกัด @10<90 คือการลากเส้นทิศใด?", a: ["เหนือ", "ใต้", "ออก", "ตก"], c: 0 },
+        { cat: CAT.MODIFY, q: "คำสั่ง ARRAY ใดใช้คัดลอกวัตถุตามแนวเส้นโค้ง?", a: ["Rectangular", "Path", "Polar", "Circle"], c: 1 },
+        { cat: CAT.BASIC, q: "ปุ่ม Ctrl+S ใช้สำหรับ?", a: ["Open", "Save", "Print", "New"], c: 1 },
+        { cat: CAT.DRAW, q: "วงกลมแบบ TTR ต้องระบุอะไรบ้าง?", a: ["จุดศูนย์กลางและรัศมี", "จุดสัมผัส 2 จุดและรัศมี", "จุด 3 จุด", "เส้นผ่านศูนย์กลาง"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่ง ROTATE ถ้าพิมพ์มุม 90 วัตถุจะหมุนทิศใด?", a: ["ตามเข็ม", "ทวนเข็ม", "กลับด้าน", "ไม่หมุน"], c: 1 },
+        { cat: CAT.LAYER, q: "Linetype Scale (LTS) ใช้ปรับอะไร?", a: ["ความหนาเส้น", "ความห่างของเส้นประ", "ขนาดหัวลูกศร", "ขนาดตัวอักษร"], c: 1 },
+        { cat: CAT.ANNOTATE, q: "คำสั่งบอกรัศมีวงกลมคือ?", a: ["DIMRAD", "DIMDIA", "DIMCEN", "DIMARC"], c: 0 },
+        { cat: CAT.BASIC, q: "Wheel Mouse (ลูกกลิ้ง) เมื่อหมุนขึ้นหมายถึง?", a: ["Zoom In", "Zoom Out", "Pan", "Delete"], c: 0 },
+        { cat: CAT.BASIC, q: "Wheel Mouse เมื่อกดค้างหมายถึง?", a: ["Zoom", "Pan", "Rotate", "Select"], c: 1 },
+        { cat: CAT.BASIC, q: "ปุ่ม ESC ใน AutoCAD ใช้เพื่อ?", a: ["บันทึก", "ยกเลิกคำสั่ง", "ปิดโปรแกรม", "พิมพ์งาน"], c: 1 },
+        
+        // (สามารถเพิ่มโจทย์จนครบ 100 ข้อได้ที่นี่)
+        { cat: CAT.COORD, q: "ในระบบ Cartesian (X,Y) ค่า X เป็นลบไปทางใด?", a: ["ขวา", "ซ้าย", "บน", "ล่าง"], c: 1 },
+        { cat: CAT.COORD, q: "ในระบบ Cartesian ค่า Y เป็นลบไปทางใด?", a: ["ขวา", "ซ้าย", "บน", "ล่าง"], c: 3 },
+        { cat: CAT.DRAW, q: "คำสั่ง POINT ใช้สร้างอะไร?", a: ["เส้น", "จุด", "วงกลม", "ข้อความ"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่ง SCALE ถ้าใส่ค่า 2 วัตถุจะ?", a: ["เล็กลงครึ่งหนึ่ง", "ใหญ่ขึ้น 2 เท่า", "ยาวขึ้น 2 หน่วย", "เท่าเดิม"], c: 1 },
+        { cat: CAT.ANNOTATE, q: "DIMSTYLE ใช้ทำอะไร?", a: ["เขียนตัวเลข", "ตั้งค่ารูปแบบการบอกขนาด", "ลบขนาด", "เปลี่ยนสีเส้น"], c: 1 },
+        { cat: CAT.LAYER, q: "สีของเลเยอร์มีผลต่ออะไรมากที่สุดในการพิมพ์?", a: ["ความเร็ว", "ความหนาเส้น (ถ้าตั้งตามสี)", "ขนาดกระดาษ", "ชนิดของไฟล์"], c: 1 },
+        { cat: CAT.LAYOUT, q: "ในหน้า Layout ถ้าต้องการแก้ไข Model ต้องทำอย่างไร?", a: ["ดับเบิลคลิกใน Viewport", "ลบ Viewport", "ไปหน้า Model", "พิมพ์ MS"], c: 0 },
+        { cat: CAT.BASIC, q: "คำสั่งย่อของคำสั่ง ERASE?", a: ["ER", "E", "ES", "EA"], c: 1 },
+        { cat: CAT.DRAW, q: "คำสั่ง ELLIPSE ใช้สร้างรูปทรงใด?", a: ["วงกลม", "วงรี", "สี่เหลี่ยม", "เส้นโค้ง"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่ง MIRROR ต้องการเส้นอ้างอิงกี่จุด?", a: ["1 จุด", "2 จุด", "3 จุด", "ไม่ต้องระบุ"], c: 1 },
+
+        { cat: CAT.BASIC, q: "คำสั่ง LIMITS ใช้ตั้งค่าอะไร?", a: ["เวลาทำงาน", "ขอบเขตพื้นที่วาดภาพ", "จำนวนเส้น", "ความหนาเส้น"], c: 1 },
+        { cat: CAT.DRAW, q: "คำสั่ง DONUT ใช้สร้างรูปทรงใด?", a: ["วงกลมมีรูตรงกลาง", "สี่เหลี่ยม", "สามเหลี่ยม", "เส้นหยัก"], c: 0 },
+        { cat: CAT.COORD, q: "พิกัด 10<45 กับ @10<45 ต่างกันอย่างไร?", a: ["ไม่ต่าง", "อันแรกเริ่มจาก 0,0 อันหลังเริ่มจากจุดสุดท้าย", "อันแรกเป็นระยะ อันหลังเป็นมุม", "ผิดทุกข้อ"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่ง LENGTHEN (LEN) ใช้ทำอะไร?", a: ["ย้าย", "เปลี่ยนความยาวเส้น", "รวมเส้น", "ลบเส้น"], c: 1 },
+        { cat: CAT.BASIC, q: "สถานะ 'On' ใน Layer ต่างจาก 'Thaw' อย่างไร?", a: ["On ยังมองเห็น", "Thaw เร็วกว่าในการประมวลผล", "ไม่ต่างกัน", "Thaw ใช้กับกระดาษเท่านั้น"], c: 1 },
+        { cat: CAT.ANNOTATE, q: "คำสั่ง QDIM คืออะไร?", a: ["บอกขนาดอย่างรวดเร็ว", "บอกขนาดมุม", "บอกขนาดรัศมี", "ตั้งค่าตัวอักษร"], c: 0 },
+        { cat: CAT.LAYOUT, q: "PLOT (Ctrl+P) ใช้สำหรับ?", a: ["วาดรูป", "พิมพ์งานออกเครื่องพิมพ์/ไฟล์", "สร้างเลเยอร์", "บันทึกงาน"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่ง DIVIDE ใช้ทำอะไร?", a: ["ตัดเส้น", "แบ่งวัตถุออกเป็นส่วนเท่าๆ กันด้วยจุด", "แบ่งพื้นที่", "ลบวัตถุ"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่ง MEASURE ต่างจาก DIVIDE อย่างไร?", a: ["ระบุจำนวนส่วน", "ระบุระยะทางในแต่ละช่วง", "ระบุสี", "ระบุความหนา"], c: 1 },
+        { cat: CAT.BASIC, q: "คำสั่ง PURGE (PU) ใช้ทำอะไร?", a: ["บันทึก", "ล้างข้อมูลที่ไม่ได้ใช้งานออกจากไฟล์", "ซ่อมไฟล์", "รวมไฟล์"], c: 1 },
+
+        { cat: CAT.BASIC, q: "คำสั่ง AUDIT ใช้ทำอะไร?", a: ["ตรวจหาและซ่อมข้อผิดพลาดในไฟล์", "ปริ้นงาน", "หาพื้นที่", "สร้างตาราง"], c: 0 },
+        { cat: CAT.DRAW, q: "คำสั่งย่อของคำสั่ง HATCH?", a: ["HA", "H", "HT", "HC"], c: 1 },
+        { cat: CAT.MODIFY, q: "คำสั่ง ALIGN ใช้ทำอะไร?", a: ["จัดแนวและย้ายวัตถุให้ตรงกับเป้าหมาย", "หมุนวัตถุ", "ขยายวัตถุ", "สำเนาวัตถุ"], c: 0 },
+        { cat: CAT.DRAW, q: "คำสั่ง REGION (REG) ใช้ทำอะไร?", a: ["สร้างพื้นที่ผิวปิดจากวัตถุ", "ระบายสี", "ลบวัตถุ", "สร้างบล็อก"], c: 0 },
+        { cat: CAT.BASIC, q: "ปุ่ม Ctrl+9 ใช้สำหรับ?", a: ["เปิด/ปิด Command Line", "บันทึก", "พิมพ์", "เปิดไฟล์"], c: 0 },
+        { cat: CAT.MODIFY, q: "คำสั่ง BREAK (BR) ใช้ทำอะไร?", a: ["ลบวัตถุ", "ตัดเส้นออกเป็นสองส่วนโดยระบุจุดขาด", "รวมเส้น", "หยุดโปรแกรม"], c: 1 },
+        { cat: CAT.BASIC, q: "คำสั่งย่อของคำสั่ง PLOT?", a: ["P", "PL", "PRINT", "ไม่มีคำสั่งย่อ"], c: 2 },
+        { cat: CAT.ANNOTATE, q: "คำสั่ง LEADER ใช้ทำอะไร?", a: ["เขียนชี้บอกรายละเอียด", "เขียนสี่เหลี่ยม", "เขียนวงกลม", "ลบวัตถุ"], c: 0 },
+        { cat: CAT.DRAW, q: "คำสั่งย่อของคำสั่ง BLOCK?", a: ["B", "BK", "BL", "BLOC"], c: 0 },
+        { cat: CAT.BASIC, q: "นามสกุลไฟล์เทมเพลตของ AutoCAD คือ?", a: [".dwg", ".dwt", ".dxf", ".bak"], c: 1 }
+    ];
+
+    let currentIdx = 0;
+    let userAnswers = new Array(questions.length).fill(null);
+    let correctCount = 0;
+    let timerSeconds = 0;
+    let timerInterval = null;
+
+    function startQuiz() {
+        document.getElementById('cover-screen').classList.add('hidden');
+        document.getElementById('quiz-header').classList.remove('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        document.getElementById('nav-controls').classList.remove('hidden');
+        startTimer();
+        showQuestion();
+    }
+
+    function startTimer() {
+        if(timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timerSeconds++;
+            document.getElementById('timer-display').innerText = formatTime(timerSeconds);
+        }, 1000);
+    }
+
+    function formatTime(totalSeconds) {
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = totalSeconds % 60;
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function showQuestion() {
+        const q = questions[currentIdx];
+        const isAnswered = userAnswers[currentIdx] !== null;
+
+        document.getElementById('category-tag').innerText = q.cat;
+        document.getElementById('question-number').innerText = `Question ${currentIdx + 1}/${questions.length}`;
+        document.getElementById('question-text').innerText = q.q;
+        document.getElementById('live-score').innerText = `${correctCount}/${questions.length}`;
+        
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        
+        const feedbackArea = document.getElementById('feedback-area');
+        feedbackArea.classList.add('hidden');
+
+        q.a.forEach((opt, index) => {
+            const div = document.createElement('div');
+            let statusClass = '';
+            
+            if (isAnswered) {
+                div.classList.add('disabled');
+                if (index === q.c) statusClass = 'correct';
+                else if (userAnswers[currentIdx] === index) statusClass = 'wrong';
+            }
+
+            div.className = `option-card p-5 rounded-xl flex items-center ${statusClass}`;
+            div.onclick = () => selectOption(index);
+            
+            let icon = `<div class="w-6 h-6 rounded-full border-2 border-slate-600 mr-4 flex-shrink-0"></div>`;
+            if (isAnswered) {
+                if (index === q.c) {
+                    icon = `<div class="w-6 h-6 bg-green-500 rounded-full mr-4 flex items-center justify-center text-white text-[10px] font-bold shadow-[0_0_10px_rgba(34,197,94,0.5)]">✓</div>`;
+                } else if (userAnswers[currentIdx] === index) {
+                    icon = `<div class="w-6 h-6 bg-red-500 rounded-full mr-4 flex items-center justify-center text-white text-[10px] font-bold shadow-[0_0_10px_rgba(239,68,68,0.5)]">✕</div>`;
+                }
+            }
+
+            div.innerHTML = `${icon}<span class="text-slate-200 font-medium">${opt}</span>`;
+            optionsContainer.appendChild(div);
+        });
+
+        if (isAnswered) {
+            feedbackArea.classList.remove('hidden');
+            if (userAnswers[currentIdx] === q.c) {
+                feedbackArea.innerText = "ถูกต้องยอดเยี่ยม! 🎉";
+                feedbackArea.className = "mt-8 p-4 rounded-xl font-bold text-center bg-green-900/20 text-green-400 border-green-500/30";
+            } else {
+                feedbackArea.innerText = `คำตอบที่ถูกต้องคือ: ${q.a[q.c]}`;
+                feedbackArea.className = "mt-8 p-4 rounded-xl font-bold text-center bg-red-900/20 text-red-400 border-red-500/30";
+            }
+        }
+
+        const progress = ((currentIdx + 1) / questions.length) * 100;
+        document.getElementById('progress').style.width = `${progress}%`;
+        document.getElementById('prev-btn').disabled = currentIdx === 0;
+        const nextBtn = document.getElementById('next-btn');
+        nextBtn.innerText = (currentIdx === questions.length - 1) ? 'ดูสรุปผล' : 'ถัดไป →';
+    }
+
+    function selectOption(index) {
+        if (userAnswers[currentIdx] !== null) return;
+        userAnswers[currentIdx] = index;
+        if (index === questions[currentIdx].c) correctCount++;
+        showQuestion();
+    }
+
+    function nextQuestion() {
+        if (userAnswers[currentIdx] === null) {
+            alert('กรุณาเลือกคำตอบก่อนดำเนินการต่อ');
+            return;
+        }
+        if (currentIdx < questions.length - 1) {
+            currentIdx++;
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function prevQuestion() {
+        if (currentIdx > 0) {
+            currentIdx--;
+            showQuestion();
+        }
+    }
+
+    function showResult() {
+        clearInterval(timerInterval);
+        document.getElementById('quiz-header').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('nav-controls').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        
+        document.getElementById('final-score').innerText = `${correctCount} / ${questions.length}`;
+        document.getElementById('final-time').innerText = formatTime(timerSeconds);
+
+        const msg = document.getElementById('score-message');
+        const percentage = (correctCount / questions.length) * 100;
+        if (percentage >= 80) {
+            msg.innerHTML = "ระดับ <span class='text-blue-400 font-bold'>CAD Expert</span><br>คุณมีความเชี่ยวชาญสูงมาก ทั้งเรื่องพิกัดและคำสั่งเขียนแบบ พร้อมทำงานระดับมืออาชีพ!";
+        } else if (percentage >= 50) {
+            msg.innerHTML = "ระดับ <span class='text-green-400 font-bold'>CAD Professional</span><br>คุณมีพื้นฐานที่แข็งแกร่งและเข้าใจระบบการระบุตำแหน่งได้ถูกต้อง";
+        } else {
+            msg.innerHTML = "ระดับ <span class='text-slate-400 font-bold'>CAD Learner</span><br>ลองทบทวนเรื่องระบบพิกัด @ และ < อีกครั้งนะครับ เป็นหัวใจสำคัญของความแม่นยำ";
+        }
+    }
+</script>
+
+</body>
+</html>
